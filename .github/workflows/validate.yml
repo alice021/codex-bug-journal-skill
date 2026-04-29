@@ -1,0 +1,49 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate-skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required files
+        run: |
+          test -f bug-journal/SKILL.md
+          test -f bug-journal/scripts/buglog.py
+          test -f bug-journal/scripts/daily_report.py
+          test -f install.py
+          test -f uninstall.py
+          test -f install.bat
+          test -f install.ps1
+      - name: Check Python syntax
+        run: |
+          python3 -m py_compile bug-journal/scripts/buglog.py
+          python3 -m py_compile bug-journal/scripts/daily_report.py
+          python3 -m py_compile install.py
+          python3 -m py_compile uninstall.py
+      - name: Smoke test cross-platform installer
+        run: |
+          python3 install.py --target ./tmp-codex/skills/bug-journal
+          test -f ./tmp-codex/skills/bug-journal/SKILL.md
+      - name: Smoke test buglog
+        run: |
+          python3 bug-journal/scripts/buglog.py \
+            --title "Smoke test" \
+            --status "Resolved" \
+            --type "Test" \
+            --symptom "Testing journal write" \
+            --error "No error" \
+            --cause "CI validation" \
+            --solution "Script executed" \
+            --files "none" \
+            --verify "python3 script passed" \
+            --prevent "Keep smoke test" \
+            --tags "CI,Test"
+          test -f bug-notes/daily/$(date +%F).md
+      - name: Smoke test daily report
+        run: |
+          python3 bug-journal/scripts/daily_report.py
+          test -f bug-notes/reports/$(date +%F)-report.md
